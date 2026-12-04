@@ -186,20 +186,27 @@ def icon_chip(cv, x, y, s):
 
 
 def icon_flame(cv, x, y, s):
+    # damaged building: grey block, lit windows, flame on the roof
     cv.rect(x, y + s // 2, s, s // 2, GREY)
     for i in range(3):
         cv.rect(x + 8 + i * (s // 3), y + s // 2 + 8, 10, 12, PAPER)
-    cv.disc(x + s // 2, y + s // 4, s // 5, RED)
-    cv.disc(x + s // 2, y + s // 4 + 4, s // 9, GOLD)
+    cx = x + s // 2
+    for dy in range(0, s // 2, 3):
+        half = max(2, (s // 4) - dy // 2)
+        cv.rect(cx - half, y + s // 2 - dy, half * 2, 3, RED if dy > 8 else GOLD)
+    cv.disc(cx, y + s // 2 - 4, 5, GOLD)
 
 
 def icon_wave(cv, x, y, s):
-    cv.disc(x + s - 16, y + 14, 11, GOLD)
+    # sun over three solid wave bands
+    cv.disc(x + s - 14, y + 12, 10, GOLD)
     for r in range(3):
-        yy = y + 18 + r * 14
-        for xx in range(x, x + s - 6, 6):
-            off = 5 if (xx // 6 + r) % 2 else 0
-            cv.rect(xx, yy + off, 5, 4, TEAL)
+        yy = y + 20 + r * 12
+        xx = x
+        while xx < x + s - 8:
+            cv.rect(xx, yy, 10, 4, TEAL)
+            cv.rect(xx + 10, yy + 4, 8, 4, TEAL)
+            xx += 18
 
 
 def icon_coin(cv, x, y, s):
@@ -218,7 +225,7 @@ def icon_plane(cv, x, y, s):
     cv.disc(x + 8, y + s - 6, 4, RED)
 
 
-def story_card(cv, x, y, w, h, kicker, title, body, stat, accent, icon):
+def story_card(cv, x, y, w, h, kicker, title, body, extra, stat, accent, icon):
     cv.rect(x, y, w, h, CARD)
     cv.frame(x, y, w, h, LINE, 2)
     cv.rect(x, y, w, 8, accent)
@@ -226,6 +233,7 @@ def story_card(cv, x, y, w, h, kicker, title, body, stat, accent, icon):
     icon(cv, x + w - 76, y + 20, 52)
     yy = cv.wrap(x + 16, y + 44, title, 3, INK, w - 110)
     yy = cv.wrap(x + 16, yy + 4, body, 2, INK, w - 32)
+    yy = cv.wrap(x + 16, yy + 2, extra, 2, GREY, w - 32)
     cv.rect(x + 16, y + h - 44, w - 32, 2, LINE)
     cv.text(x + 16, y + h - 36, stat, 2, accent)
 
@@ -233,37 +241,43 @@ def story_card(cv, x, y, w, h, kicker, title, body, stat, accent, icon):
 def build():
     cv = Canvas(W, H, PAPER)
     cv.frame(10, 10, W - 20, H - 20, INK, 3)
-    # Masthead
+    # Masthead with date badge
     cv.text_c(W // 2, 30, "THE WORLD TODAY", 7, INK)
     cv.rect(40, 92, W - 80, 3, INK)
-    cv.text_c(W // 2, 104, "FRIDAY 4 DECEMBER 2026", 4, RED)
-    cv.text_c(W // 2, 140, "WORLD NEWS IN ONE IMAGE - FIVE STORIES", 2, GREY)
-    cv.rect(40, 164, W - 80, 2, LINE)
+    badge_w = cv.text_w("FRIDAY 4 DECEMBER 2026", 4) + 48
+    cv.rect(W // 2 - badge_w // 2, 100, badge_w, 44, RED)
+    cv.text_c(W // 2, 108, "FRIDAY 4 DECEMBER 2026", 4, WHITE)
+    cv.text_c(W // 2, 152, "WORLD NEWS IN ONE IMAGE - FIVE STORIES", 2, GREY)
+    cv.rect(40, 172, W - 80, 2, LINE)
 
     # Headline band
-    hx, hy, hw, hh = 40, 178, W - 80, 232
+    hx, hy, hw, hh = 40, 186, W - 80, 224
     cv.rect(hx, hy, hw, hh, BAND)
     cv.text(hx + 20, hy + 16, "HEADLINE - WASHINGTON", 2, GOLD)
     icon_chip(cv, hx + hw - 120, hy + 30, 84)
     yy = cv.wrap(hx + 20, hy + 46, "NVIDIA BOSS GRILLED: CHIPS SMUGGLED TO CHINA", 4, WHITE, hw - 170)
-    yy = cv.wrap(hx + 20, yy + 6,
-                 "CEO Jensen Huang tells Senate Banking panel Dec 3 that computers with Nvidia chips are being smuggled to China, denies knowing sales to diverters. Bipartisan rebuke; subpoena threat for Commerce chief Lutnick on Dec 17.",
+    yy = cv.wrap(hx + 20, yy + 8,
+                 "CEO Jensen Huang tells Senate Banking panel Dec 3 that computers with Nvidia chips are being smuggled to China, denies knowing sales. Bipartisan rebuke; subpoena threat for Lutnick Dec 17.",
                  2, WHITE, hw - 170)
-    cv.text(hx + 20, hy + hh - 34, "SHARES -3.6% PREMARKET", 2, GOLD)
+    cv.text(hx + 20, hy + hh - 30, "SHARES -3.6% PREMARKET", 2, GOLD)
 
     # 2x2 grid
     gx, gy, gw, gh, gap = 40, 424, (W - 80 - 14) // 2, 252, 14
     story_card(cv, gx, gy, gw, gh, "KYIV - WAR", "MALL HIT: 4 DEAD ON 3RD DAY",
                "Russian strike on Oasis centre, Obolon, Dec 3. 26 hurt, police say. Germany summons envoy after embassy damaged.",
+               "Wed: 24-25 killed across Ukraine.",
                "DEC 4: DAY OF MOURNING", RED, icon_flame)
     story_card(cv, gx + gw + gap, gy, gw, gh, "CLIMATE - UN WMO", "STRONGEST EL NINO EVER",
                "Strongest since records began in 1950. Peaks Dec-Jan, Pacific +3.6C, lasts into 2027, WMO warns Dec 3.",
+               "Heat and rain effects linger long after it fades.",
                "NEAR-100% TO MAR 2027", TEAL, icon_wave)
     story_card(cv, gx, gy + gh + gap, gw, gh, "MARKETS - CRYPTO", "BITCOIN AT 2-YEAR LOW",
                "Falls to about $51,000 Dec 3 after NSA warns AI + quantum may threaten encryption. Tech giants urge post-quantum shift.",
+               "Officials: no immediate widespread threat. Security stocks rose.",
                "$51K - LOWEST IN 2 YEARS", GOLD, icon_coin)
     story_card(cv, gx + gw + gap, gy + gh + gap, gw, gh, "VENEZUELA - POLITICS", "GONZALEZ FLIES HOME",
                "Opposition figure leaves Madrid Dec 3, ends 2+ years exile in Spain. Fled Sep 2024 after post-election warrant.",
+               "Says he returns to build lasting democracy after disputed 2024 vote.",
                "'LET HIM COME' - MINISTER", INK, icon_plane)
 
     # Footer
